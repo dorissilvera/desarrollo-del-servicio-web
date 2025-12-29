@@ -1,0 +1,68 @@
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+
+# Simulación de base de datos
+productos = [
+    {
+        "id": 1,
+        "nombre": "Aceite",
+        "precio": 25.0
+    },
+    {
+        "id": 2,
+        "nombre": "Arroz",
+        "precio": 18.5
+    },
+    {
+        "id": 3,
+        "nombre": "Manzanas",
+        "precio": 24.0
+    },
+]
+
+carrito = []
+
+
+# Endpoint: obtener productos
+@app.route('/api/productos', methods=['GET'])
+def obtener_productos():
+    return jsonify(productos)
+
+
+# Endpoint: obtener producto por ID
+@app.route('/api/productos/<int:id>', methods=['GET'])
+def obtener_producto(id):
+    producto = next((p for p in productos if p['id'] == id), None)
+    if producto:
+        return jsonify(producto)
+    return jsonify({"error": "Producto no encontrado"}), 404
+
+
+# Endpoint: carrito - GET y POST
+@app.route('/api/carrito', methods=['GET', 'POST'])
+def manejar_carrito():
+    if request.method == 'POST':
+        data = request.get_json()
+        if not data or 'id' not in data or 'cantidad' not in data:
+            return jsonify({"error": "Datos inválidos"}), 400
+        
+        producto = next((p for p in productos if p['id'] == data['id']), None)
+        if not producto:
+            return jsonify({"error": "Producto no encontrado"}), 404
+            
+        item_carrito = {
+            "id": producto['id'],
+            "nombre": producto['nombre'],
+            "precio": producto['precio'],
+            "cantidad": data['cantidad']
+        }
+        carrito.append(item_carrito)
+        return jsonify({"mensaje": "Producto agregado al carrito"}), 201
+    else:
+        return jsonify(carrito)
+
+
+# Ejecutar la app
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=5000)
